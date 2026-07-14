@@ -1,25 +1,19 @@
 [project]
-name = "baseline-template-change"
+name = "awehelper"
 version = "0.0.1"
 authors = [
   {name = "O957", email = "127630341+O957@users.noreply.github.com"},
 ]
-description = ""
+description = "Scripts and workflows to help maintain awesome-repositories with READMEs built from JSON files."
 license = "Apache-2.0"
 readme = "README.md"
-keywords = ["design-patterns", "template", "standards"]
+keywords = ["awesome", "helper"]
 requires-python = ">=3.11"
 
 [project.urls]
-Repository = "https://github.com/O957/O957-Template"
-Issues = "https://github.com/O957/O957-Template/issues"
+Repository = "https://github.com/O957/awehelper"
+Issues = "https://github.com/O957/awehelper/issues"
 "Author GitHub" = "https://github.com/O957"
-
-[tool.ruff.lint.mccabe]
-max-complexity = 12
-
-[tool.deptry]
-pep621_dev_dependency_groups = ["dev", "test"]
 
 [tool.vulture]
 paths = ["src"]
