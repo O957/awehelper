@@ -1,0 +1,52 @@
+on:
+  workflow_call:
+    inputs:
+      awehelper-ref:
+        description: "awehelper ref to source build_awesome.py from."
+        type: string
+        default: "main"
+
+name: build-readme.yaml
+
+# reusable workflow: regenerate an awesome list's README.md from its
+# awesome.json using the canonical build_awesome.py in this repo. it runs
+# in the context of the *calling* awesome repository, so the default
+# GITHUB_TOKEN can commit the result back to that repository. the caller
+# must grant `contents: write`.
+
+jobs:
+  build-readme:
+    name: build-readme
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: "Check Out the Calling Awesome Repository"
+        uses: actions/checkout@v7
+
+      - name: "Check Out awehelper (Build Script Source)"
+        uses: actions/checkout@v7
+        with:
+          repository: O957/awehelper
+          ref: ${{ inputs.awehelper-ref }}
+          path: .awehelper
+
+      - name: "Set Up Python"
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: "Regenerate README.md From awesome.json"
+        run: python .awehelper/src/build_awesome.py --json awesome.json --out README.md
+
+      - name: "Commit README.md If It Changed"
+        run: |
+          if [ -n "$(git status --porcelain README.md)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "chore(readme): regenerate from awesome.json via awehelper"
+            git push
+          else
+            echo "README.md already up to date; nothing to commit."
+          fi

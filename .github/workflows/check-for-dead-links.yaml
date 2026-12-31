@@ -1,0 +1,45 @@
+# reusable workflow: scan the calling awesome repository's markdown for dead
+# links with lychee and, if any are found, open a tracking issue in that same
+# repository. it runs in the caller's context, so the default GITHUB_TOKEN
+# opens the issue there. the caller must grant `contents: read` and
+# `issues: write`, and owns the schedule that triggers it.
+
+on:
+  workflow_call:
+
+name: check-for-dead-links.yaml
+
+jobs:
+  linkcheck:
+    name: linkcheck
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: "Check Out the Calling Awesome Repository"
+        uses: actions/checkout@v7
+
+      - name: "Dead Link Checker"
+        id: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          # 200 success, 206 partial content, 403 forbidden and 429
+          # too-many-requests are treated as OK; genuinely dead links
+          # (404) fail.
+          args: >-
+            --no-progress
+            --max-retries 2
+            --accept 200,206,403,429
+            './**/*.md'
+          fail: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: "Create Issue From Report"
+        if: steps.lychee.outputs.exit_code != 0
+        uses: peter-evans/create-issue-from-file@v6
+        with:
+          title: "Fix Autodetected Dead Links"
+          content-filepath: ./lychee/out.md
+          labels: dead-links

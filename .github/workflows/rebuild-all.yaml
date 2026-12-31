@@ -1,0 +1,41 @@
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Space-separated awesome repos to rebuild, or 'all'."
+        type: string
+        default: "all"
+
+name: rebuild-all.yaml
+
+# central entry point: trigger the manual `build-readme.yaml` workflow in one
+# or more awesome-* repositories from awehelper. requires a repository secret
+# AWE_DISPATCH_TOKEN — a fine-grained PAT with `actions: write` (and
+# `contents: read`) on the target awesome-* repositories, since the default
+# GITHUB_TOKEN cannot dispatch workflows in other repositories.
+
+permissions: read-all
+
+jobs:
+  fan-out:
+    name: fan-out
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Dispatch build-readme In Each Awesome Repository"
+        env:
+          GH_TOKEN: ${{ secrets.AWE_DISPATCH_TOKEN }}
+        run: |
+          ALL="awesome-HJ-forecasting awesome-assisted-reproduction-technology awesome-astrobiology awesome-biobanks awesome-bioethics awesome-cliodynamics awesome-consumer-protection awesome-genetic-engineering awesome-genome-wide-association-studies awesome-geology awesome-human-germline-editing awesome-in-vitro-gametogenesis awesome-infectious-disease-modeling awesome-lifespan-extension awesome-paleontology awesome-polygenic-scores awesome-preimplantation-genetic-diagnosis awesome-reprogenetics awesome-ten-simple-rules"
+          REPOS="${{ inputs.repos }}"
+          if [ "$REPOS" = "all" ]; then REPOS="$ALL"; fi
+          fail=0
+          for r in $REPOS; do
+            echo "::group::O957/$r"
+            if gh workflow run build-readme.yaml -R "O957/$r"; then
+              echo "dispatched build-readme for O957/$r"
+            else
+              echo "FAILED to dispatch O957/$r"; fail=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $fail
